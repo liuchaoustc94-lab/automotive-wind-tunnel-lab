@@ -5,7 +5,13 @@ import { resolvePreset, type SimParams } from '../lib/aero'
 import { loadCustomCar, loadRealCar, type RealCar } from '../lib/gltfCar'
 import { buildSpoiler } from '../lib/carModel'
 import { FlowField } from '../lib/flowField'
-import { AIRFLOW_RIBBON_COUNT, getAirflowPulse, getAirflowRibbonProfile } from '../lib/airflowEffect'
+import {
+  AIRFLOW_FILAMENT_COUNT,
+  AIRFLOW_RIBBON_COUNT,
+  getAirflowFilamentProfile,
+  getAirflowPulse,
+  getAirflowRibbonProfile,
+} from '../lib/airflowEffect'
 
 // 风洞域尺寸
 const INLET_X = -14
@@ -14,6 +20,7 @@ const TUNNEL_H = 6
 const TUNNEL_W = 10
 const PARTICLE_COUNT = 8000
 const AIRFLOW_SAMPLE_COUNT = 72
+const AIRFLOW_FILAMENT_SAMPLE_COUNT = 180
 
 export type ViewPreset = 'free' | 'side' | 'top' | 'rear' | 'front34'
 
@@ -75,6 +82,61 @@ function buildAirflowGeometry(): THREE.BufferGeometry {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
   geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1))
   geometry.setIndex(indices)
+  return geometry
+}
+
+function buildAirflowFilamentGeometry(flow: FlowField): THREE.BufferGeometry {
+  const positions: number[] = []
+  const phases: number[] = []
+  const progresses: number[] = []
+  const intensities: number[] = []
+  const velocity = new THREE.Vector3()
+  const stepLen = 0.18
+
+  for (let filamentIndex = 0; filamentIndex < AIRFLOW_FILAMENT_COUNT; filamentIndex++) {
+    const profile = getAirflowFilamentProfile(filamentIndex, AIRFLOW_FILAMENT_COUNT)
+    let x = INLET_X + 0.25
+    let y = profile.y
+    let z = profile.z
+
+    for (let step = 0; step < AIRFLOW_FILAMENT_SAMPLE_COUNT - 1; step++) {
+      flow.sample(x, y, z, 0, velocity)
+      const speed = velocity.length()
+      if (speed < 1e-4) break
+
+      const nx = x + (velocity.x / speed) * stepLen
+      const ny = THREE.MathUtils.clamp(
+        y + (velocity.y / speed) * stepLen,
+        0.08,
+        TUNNEL_H - 0.08,
+      )
+      const nz = THREE.MathUtils.clamp(
+        z + (velocity.z / speed) * stepLen,
+        -TUNNEL_W / 2 + 0.08,
+        TUNNEL_W / 2 - 0.08,
+      )
+      const progress = step / (AIRFLOW_FILAMENT_SAMPLE_COUNT - 1)
+      const intensity = Math.min(1.3, Math.max(0.3, speed / 30)) * profile.intensity
+
+      if (flow.carSDF(x, y, z) >= 0.02 && flow.carSDF(nx, ny, nz) >= 0.02) {
+        positions.push(x, y, z, nx, ny, nz)
+        phases.push(profile.phase, profile.phase)
+        progresses.push(progress, progress + 1 / (AIRFLOW_FILAMENT_SAMPLE_COUNT - 1))
+        intensities.push(intensity, intensity)
+      }
+
+      x = nx
+      y = ny
+      z = nz
+      if (x > OUTLET_X) break
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('aPhase', new THREE.Float32BufferAttribute(phases, 1))
+  geometry.setAttribute('aProgress', new THREE.Float32BufferAttribute(progresses, 1))
+  geometry.setAttribute('aIntensity', new THREE.Float32BufferAttribute(intensities, 1))
   return geometry
 }
 
@@ -179,6 +241,7 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
     flow: FlowField
     rebuildCar: () => void
     rebuildStreamlines: () => void
+    rebuildAirflowFilaments: () => void
   } | null>(null)
 
   // 主场景：只初始化一次
@@ -324,8 +387,82 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
     })
     const airflowSurface = new THREE.Mesh(airflowGeometry, airflowMaterial)
     airflowSurface.frustumCulled = false
+    let airflowFilamentGeometry = buildAirflowFilamentGeometry(flow)
+    const airflowFilamentMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uPulse: { value: 0 },
+        uSpeed: { value: 1 },
+        uOpacity: { value: 1 },
+      },
+      vertexShader: `
+        uniform float uTime;
+        uniform float uSpeed;
+        attribute float aPhase;
+        attribute float aProgress;
+        attribute float aIntensity;
+        varying float vPhase;
+        varying float vProgress;
+        varying float vIntensity;
+
+        void main() {
+          vPhase = aPhase;
+          vProgress = aProgress;
+          vIntensity = aIntensity;
+          vec3 p = position;
+          p.y += sin(p.x * 0.58 + uTime * 0.45 * uSpeed + aPhase) * 0.022;
+          p.z += cos(p.x * 0.37 + uTime * 0.35 * uSpeed + aPhase) * 0.022;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uPulse;
+        uniform float uOpacity;
+        varying float vPhase;
+        varying float vProgress;
+        varying float vIntensity;
+
+        void main() {
+          float travel = fract(vProgress - uPulse + vPhase * 0.015);
+          float pulse = exp(-pow(abs((travel - 0.08) / 0.12), 2.0));
+          float shimmer = 0.55 + 0.45 * sin((vProgress - uPulse) * 36.0 + vPhase * 2.0);
+          float alpha = (0.1 + 0.3 * pulse + 0.04 * shimmer) * vIntensity * uOpacity;
+          vec3 color = mix(vec3(0.1, 0.62, 1.0), vec3(0.78, 0.94, 1.0), clamp(vIntensity - 0.55, 0.0, 0.6));
+          gl_FragColor = vec4(color, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const airflowFilaments = new THREE.LineSegments(airflowFilamentGeometry, airflowFilamentMaterial)
+    airflowFilaments.frustumCulled = false
+    airflowFilaments.renderOrder = 2
+    const airflowFilamentGlowMaterial = new THREE.LineBasicMaterial({
+      color: 0x55d9ff,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const airflowFilamentGlow = new THREE.LineSegments(airflowFilamentGeometry, airflowFilamentGlowMaterial)
+    airflowFilamentGlow.frustumCulled = false
+    airflowFilamentGlow.renderOrder = 1
+
+    const rebuildAirflowFilaments = () => {
+      flow.update(mkFlowCfg(paramsRef.current))
+      const nextGeometry = buildAirflowFilamentGeometry(flow)
+      const previousGeometry = airflowFilamentGeometry
+      airflowFilamentGeometry = nextGeometry
+      airflowFilaments.geometry = nextGeometry
+      airflowFilamentGlow.geometry = nextGeometry
+      previousGeometry.dispose()
+    }
+
     const airflowGroup = new THREE.Group()
+    airflowGroup.add(airflowFilamentGlow)
     airflowGroup.add(airflowSurface)
+    airflowGroup.add(airflowFilaments)
     airflowGroup.visible = paramsRef.current.vizMode === 'airflow'
     scene.add(airflowGroup)
 
@@ -443,7 +580,14 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
     rebuildCar()
     rebuildStreamlines()
 
-    sceneStateRef.current = { car: null, spoiler: null, flow, rebuildCar, rebuildStreamlines }
+    sceneStateRef.current = {
+      car: null,
+      spoiler: null,
+      flow,
+      rebuildCar,
+      rebuildStreamlines,
+      rebuildAirflowFilaments,
+    }
 
     // ---- 动画循环 ----
     const vel = new THREE.Vector3()
@@ -482,6 +626,10 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
       airflowMaterial.uniforms.uTime.value = simTime
       airflowMaterial.uniforms.uPulse.value = getAirflowPulse(simTime, p.windSpeed)
       airflowMaterial.uniforms.uSpeed.value = Math.max(0.2, p.windSpeed / 30)
+      airflowFilamentMaterial.uniforms.uTime.value = simTime
+      airflowFilamentMaterial.uniforms.uPulse.value = getAirflowPulse(simTime, p.windSpeed, 0.4)
+      airflowFilamentMaterial.uniforms.uSpeed.value = Math.max(0.2, p.windSpeed / 30)
+      airflowFilamentGlowMaterial.opacity = 0.28 + getAirflowPulse(simTime, p.windSpeed, 1.1) * 0.22
 
       if (p.running && showParticles) {
         simTime += dt
@@ -573,6 +721,9 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
       renderer.dispose()
       airflowGeometry.dispose()
       airflowMaterial.dispose()
+      airflowFilamentGeometry.dispose()
+      airflowFilamentMaterial.dispose()
+      airflowFilamentGlowMaterial.dispose()
       mount.removeChild(renderer.domElement)
       sceneStateRef.current = null
     }
@@ -584,13 +735,17 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
     if (!s) return
     s.rebuildCar()
     s.rebuildStreamlines()
+    s.rebuildAirflowFilaments()
   }, [params.preset, params.customVersion])
 
   // 影响流线的参数变化 → 重算流线
   useEffect(() => {
     const s = sceneStateRef.current
     if (!s) return
-    const t = setTimeout(() => s.rebuildStreamlines(), 120)
+    const t = setTimeout(() => {
+      s.rebuildStreamlines()
+      s.rebuildAirflowFilaments()
+    }, 120)
     return () => clearTimeout(t)
   }, [params.yawAngle, params.rideHeight, params.windSpeed, params.vizMode])
 

@@ -150,7 +150,6 @@
 .tech-panel__header,
 .tech-viewbar,
 .tech-stat-card,
-.tech-field-status,
 .tech-button {
   position: relative;
   z-index: 20;
@@ -312,7 +311,7 @@
 .tech-viewbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--tech-space-3);
   padding: var(--tech-space-2) var(--tech-space-3);
   background: rgb(5 9 20 / 0.68);
@@ -338,6 +337,7 @@
 }
 
 .tech-field-status {
+  z-index: 20;
   max-width: min(28rem, calc(100% - 2rem));
   padding: var(--tech-space-2) var(--tech-space-3);
   background: rgb(5 9 20 / 0.8);
@@ -350,8 +350,15 @@
 }
 
 .tech-metrics {
+  width: min(64rem, calc(100% - 20rem));
+  margin-right: var(--tech-space-4);
+  margin-left: auto;
   display: flex;
   gap: var(--tech-space-2);
+}
+
+.tech-metrics .tech-stat-card {
+  flex: 1 1 0;
 }
 
 :where(.tech-button, button, a, input, select, textarea):focus-visible {
@@ -374,6 +381,9 @@
   }
 
   .tech-metrics {
+    width: 100%;
+    margin-right: auto;
+    margin-left: auto;
     max-width: 100%;
     padding-bottom: var(--tech-space-1);
     overflow-x: auto;

@@ -53,21 +53,26 @@ const vizLabels: Record<SimParams['vizMode'], string> = {
 }
 
 function StatCard({
+  index,
   label,
   value,
   unit,
   accent,
 }: {
+  index?: string
   label: string
   value: string
   unit: string
   accent: string
 }) {
   return (
-    <div className="rounded-xl border border-slate-700/60 bg-slate-900/70 px-4 py-3 backdrop-blur">
-      <div className="text-[11px] tracking-wider text-slate-400">{label}</div>
+    <div className="tech-stat-card rounded-xl">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[11px] tracking-wider text-slate-400">{label}</div>
+        {index && <span className="tech-stat-card__index">{index}</span>}
+      </div>
       <div className="mt-1 flex items-baseline gap-1.5">
-        <span className={`text-2xl font-bold tabular-nums ${accent}`}>{value}</span>
+        <span className={`tech-stat-card__value font-bold ${accent}`}>{value}</span>
         <span className="text-xs text-slate-400">{unit}</span>
       </div>
     </div>
@@ -486,17 +491,18 @@ export default function Home() {
         {/* 底部仪表盘 */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 p-4">
           <div className="tech-viewbar pointer-events-auto mx-auto rounded-xl">
-            <RotateCw className="ml-1 mt-1.5 h-4 w-4 text-slate-500" />
+            <div className="flex items-center gap-2 px-1">
+              <RotateCw className="h-4 w-4 text-sky-400" />
+              <span className="tech-eyebrow">VIEW PRESET / LIVE</span>
+            </div>
             {VIEW_BUTTONS.map((b) => (
               <button
                 key={b.key}
                 onClick={() => setView(b.key)}
                 aria-pressed={view === b.key}
                 data-active={view === b.key}
-                className={`rounded-lg px-3 py-1.5 text-xs transition ${
-                  view === b.key
-                    ? 'bg-sky-500/20 text-sky-300'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                className={`tech-button min-h-0 rounded-lg px-3 py-1.5 text-xs ${
+                  view === b.key ? 'tech-button--active' : ''
                 }`}
               >
                 {b.label}
@@ -504,27 +510,31 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="pointer-events-auto mx-auto grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-5">
-            <StatCard label="风阻系数 Cd" value={aero.cd.toFixed(3)} unit="" accent="text-sky-300" />
+          <div className="tech-metrics pointer-events-auto mx-auto w-full max-w-4xl">
+            <StatCard index="A1" label="风阻系数 Cd" value={aero.cd.toFixed(3)} unit="" accent="text-sky-300" />
             <StatCard
+              index="A2"
               label="气动阻力"
               value={aero.dragForce.toFixed(0)}
               unit="N"
               accent="text-orange-300"
             />
             <StatCard
+              index="A3"
               label={aero.downforce >= 0 ? '下压力' : '升力'}
               value={Math.abs(aero.downforce).toFixed(0)}
               unit="N"
               accent={aero.downforce >= 0 ? 'text-emerald-300' : 'text-red-300'}
             />
             <StatCard
+              index="A4"
               label="雷诺数 Re"
               value={formatReynolds(aero.reynolds)}
               unit=""
               accent="text-violet-300"
             />
             <StatCard
+              index="A5"
               label="克服阻力功率"
               value={aero.power.toFixed(1)}
               unit="kW"
@@ -535,7 +545,7 @@ export default function Home() {
 
         {/* 图例 */}
         <div className="tech-field-status pointer-events-none absolute bottom-32 right-4 z-10 hidden rounded-xl md:block">
-          <div className="tech-eyebrow">FIELD STATUS</div>
+          <div className="tech-eyebrow">FIELD STATUS / LIVE</div>
           <div
             className={`mt-1 tech-status ${
               params.running ? 'text-[var(--tech-online)]' : 'text-[var(--tech-paused)]'
@@ -548,7 +558,11 @@ export default function Home() {
             />
             <span aria-live="polite">{params.running ? 'FLOW FIELD ACTIVE' : 'FLOW FIELD PAUSED'}</span>
           </div>
-          <div className="mb-1.5 flex items-center gap-2 text-[11px] text-slate-400">
+          <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-slate-400">
+            <span className="tech-eyebrow text-slate-300">{vizLabels[params.vizMode]}</span>
+            <span className="shrink-0 tabular-nums text-sky-300">{params.windSpeed.toFixed(1)} m/s</span>
+          </div>
+          <div className="mb-1.5 mt-1 flex items-center gap-2 text-[11px] text-slate-400">
             <Move3d className="h-3.5 w-3.5" /> 气流速度
           </div>
           <div

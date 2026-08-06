@@ -162,7 +162,7 @@ export interface SimParams {
   yawAngle: number // 度，偏航角
   rideHeight: number // 底盘离地间隙调节量 -0.06 ~ +0.10 m
   spoiler: boolean
-  vizMode: 'particles' | 'streamlines'
+  vizMode: 'particles' | 'streamlines' | 'airflow'
   carColor: string
   running: boolean
   // 自定义（上传）车型：preset === 'custom' 时生效

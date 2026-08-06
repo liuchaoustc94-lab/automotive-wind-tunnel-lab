@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
 import { CAR_PRESETS, getFlowFacingYaw, type ModelForwardAxis } from '../src/lib/aero.ts'
+import { AIRFLOW_RIBBON_COUNT, getAirflowPulse, getAirflowRibbonProfile } from '../src/lib/airflowEffect.ts'
 import { FlowField } from '../src/lib/flowField.ts'
 
 function axisVector(axis: ModelForwardAxis): THREE.Vector3 {
@@ -41,4 +42,22 @@ test('the far-field flow contains a bounded time-varying gust', () => {
   assert.ok(first.distanceTo(later) > 1e-3, 'flow should change as simulation time advances')
   assert.ok(first.length() < 22, 'gust should remain a small perturbation of the base wind')
   assert.ok(later.length() < 22, 'gust should remain a small perturbation of the base wind')
+})
+
+test('the airflow effect lays out layered ribbons with a moving pulse', () => {
+  const profiles = Array.from({ length: AIRFLOW_RIBBON_COUNT }, (_, index) =>
+    getAirflowRibbonProfile(index, AIRFLOW_RIBBON_COUNT),
+  )
+  const uniqueHeights = new Set(profiles.map((profile) => profile.y.toFixed(3)))
+  const uniqueDepths = new Set(profiles.map((profile) => profile.z.toFixed(3)))
+
+  assert.equal(profiles.length, AIRFLOW_RIBBON_COUNT)
+  assert.equal(uniqueHeights.size, AIRFLOW_RIBBON_COUNT)
+  assert.ok(uniqueDepths.size > 1, 'airflow ribbons should cover multiple tunnel depths')
+
+  const firstPulse = getAirflowPulse(0, 30, profiles[0].phase)
+  const laterPulse = getAirflowPulse(0.8, 30, profiles[0].phase)
+  assert.notEqual(firstPulse, laterPulse, 'airflow pulse should travel as simulation time advances')
+  assert.ok(firstPulse >= 0 && firstPulse <= 1)
+  assert.ok(laterPulse >= 0 && laterPulse <= 1)
 })

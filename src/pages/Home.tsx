@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import {
   Play,
   Pause,
@@ -46,6 +46,12 @@ const VIEW_BUTTONS: { key: ViewPreset; label: string }[] = [
   { key: 'rear', label: '尾部' },
 ]
 
+const vizLabels: Record<SimParams['vizMode'], string> = {
+  particles: 'PARTICLE TRACE',
+  streamlines: 'STATIC STREAMLINES',
+  airflow: 'AIRFLOW FIELD',
+}
+
 function StatCard({
   label,
   value,
@@ -63,6 +69,31 @@ function StatCard({
       <div className="mt-1 flex items-baseline gap-1.5">
         <span className={`text-2xl font-bold tabular-nums ${accent}`}>{value}</span>
         <span className="text-xs text-slate-400">{unit}</span>
+      </div>
+    </div>
+  )
+}
+
+function PanelHeading({
+  icon,
+  title,
+  code,
+  status,
+}: {
+  icon: ReactNode
+  title: string
+  code: string
+  status?: string
+}) {
+  return (
+    <div className="tech-panel__header">
+      <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300">
+        {icon}
+        <span>{title}</span>
+      </div>
+      <div className="text-right">
+        <div className="tech-eyebrow">{code}</div>
+        {status && <div className="mt-1 text-[10px] text-slate-400">{status}</div>}
       </div>
     </div>
   )
@@ -140,9 +171,9 @@ export default function Home() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#0a0c12] text-slate-100">
+    <div className="tech-shell flex h-screen w-full flex-col overflow-hidden bg-[#0a0c12] text-slate-100">
       {/* 顶栏 */}
-      <header className="z-10 flex items-center justify-between border-b border-slate-800 bg-slate-950/80 px-5 py-3 backdrop-blur">
+      <header className="tech-topbar z-10">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-700">
             <Wind className="h-5 w-5 text-white" />
@@ -153,6 +184,23 @@ export default function Home() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <div className="mr-2 flex flex-col items-end">
+            <span
+              className={`tech-status ${
+                params.running ? 'text-[var(--tech-online)]' : 'text-[var(--tech-paused)]'
+              }`}
+            >
+              <span
+                className={`tech-status-dot ${
+                  params.running ? 'tech-status-dot--online' : 'tech-status-dot--paused'
+                }`}
+              />
+              <span aria-live="polite">
+                {params.running ? 'WIND TUNNEL ONLINE' : 'SIMULATION PAUSED'}
+              </span>
+            </span>
+            {params.running && <span className="tech-eyebrow text-[var(--tech-online)]">WT-03 / LIVE</span>}
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -206,11 +254,13 @@ export default function Home() {
         )}
 
         {/* 左侧面板 */}
-        <aside className="pointer-events-none absolute inset-y-0 left-0 z-10 flex w-72 flex-col gap-3 overflow-y-auto p-4">
-          <div className="pointer-events-auto rounded-xl border border-slate-700/60 bg-slate-950/85 p-4 backdrop-blur">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300">
-              <Car className="h-4 w-4 text-sky-400" /> 测试车辆
-            </div>
+        <aside className="tech-sidebar pointer-events-none absolute inset-y-0 left-0 z-10 flex w-72 flex-col gap-3 overflow-y-auto p-4">
+          <div className="tech-panel pointer-events-auto rounded-xl">
+            <PanelHeading
+              icon={<Car className="h-4 w-4 text-sky-400" />}
+              title="测试车辆"
+              code="TEST VEHICLE / 01"
+            />
 
             {/* 上传自定义模型 */}
             <button
@@ -233,6 +283,8 @@ export default function Home() {
                 <button
                   key={k}
                   onClick={() => patch({ preset: k })}
+                  aria-pressed={params.preset === k}
+                  data-active={params.preset === k}
                   className={`rounded-lg border px-2 py-2 text-xs transition ${
                     params.preset === k
                       ? 'border-sky-500 bg-sky-500/15 text-sky-300'
@@ -245,6 +297,8 @@ export default function Home() {
               {customPreset && (
                 <button
                   onClick={() => patch({ preset: 'custom' })}
+                  aria-pressed={params.preset === 'custom'}
+                  data-active={params.preset === 'custom'}
                   className={`rounded-lg border px-2 py-2 text-xs transition ${
                     params.preset === 'custom'
                       ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
@@ -290,6 +344,8 @@ export default function Home() {
                     key={c.value}
                     title={c.name}
                     onClick={() => patch({ carColor: c.value })}
+                    aria-pressed={params.carColor === c.value}
+                    data-active={params.carColor === c.value}
                     className={`h-7 w-7 rounded-full border-2 transition ${
                       params.carColor === c.value
                         ? 'scale-110 border-sky-400'
@@ -302,10 +358,12 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="pointer-events-auto rounded-xl border border-slate-700/60 bg-slate-950/85 p-4 backdrop-blur">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300">
-              <Gauge className="h-4 w-4 text-sky-400" /> 试验工况
-            </div>
+          <div className="tech-panel pointer-events-auto rounded-xl">
+            <PanelHeading
+              icon={<Gauge className="h-4 w-4 text-sky-400" />}
+              title="试验工况"
+              code="TEST CONDITIONS / 02"
+            />
 
             <div className="space-y-4">
               <div>
@@ -362,13 +420,18 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="pointer-events-auto rounded-xl border border-slate-700/60 bg-slate-950/85 p-4 backdrop-blur">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300">
-              <Eye className="h-4 w-4 text-sky-400" /> 可视化
-            </div>
+          <div className="tech-panel pointer-events-auto rounded-xl">
+            <PanelHeading
+              icon={<Eye className="h-4 w-4 text-sky-400" />}
+              title="可视化"
+              code="VISUALIZATION / 03"
+              status={vizLabels[params.vizMode]}
+            />
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => patch({ vizMode: 'particles' })}
+                aria-pressed={params.vizMode === 'particles'}
+                data-active={params.vizMode === 'particles'}
                 className={`rounded-lg border px-2 py-2 text-xs transition ${
                   params.vizMode === 'particles'
                     ? 'border-sky-500 bg-sky-500/15 text-sky-300'
@@ -379,6 +442,8 @@ export default function Home() {
               </button>
               <button
                 onClick={() => patch({ vizMode: 'streamlines' })}
+                aria-pressed={params.vizMode === 'streamlines'}
+                data-active={params.vizMode === 'streamlines'}
                 className={`rounded-lg border px-2 py-2 text-xs transition ${
                   params.vizMode === 'streamlines'
                     ? 'border-sky-500 bg-sky-500/15 text-sky-300'
@@ -389,6 +454,8 @@ export default function Home() {
               </button>
               <button
                 onClick={() => patch({ vizMode: 'airflow' })}
+                aria-pressed={params.vizMode === 'airflow'}
+                data-active={params.vizMode === 'airflow'}
                 className={`rounded-lg border px-2 py-2 text-xs transition ${
                   params.vizMode === 'airflow'
                     ? 'border-sky-500 bg-sky-500/15 text-sky-300'
@@ -423,12 +490,14 @@ export default function Home() {
 
         {/* 底部仪表盘 */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 p-4">
-          <div className="pointer-events-auto mx-auto flex gap-2 rounded-xl border border-slate-700/60 bg-slate-950/85 p-2 backdrop-blur">
+          <div className="tech-viewbar pointer-events-auto mx-auto rounded-xl">
             <RotateCw className="ml-1 mt-1.5 h-4 w-4 text-slate-500" />
             {VIEW_BUTTONS.map((b) => (
               <button
                 key={b.key}
                 onClick={() => setView(b.key)}
+                aria-pressed={view === b.key}
+                data-active={view === b.key}
                 className={`rounded-lg px-3 py-1.5 text-xs transition ${
                   view === b.key
                     ? 'bg-sky-500/20 text-sky-300'
@@ -470,7 +539,20 @@ export default function Home() {
         </div>
 
         {/* 图例 */}
-        <div className="pointer-events-none absolute bottom-32 right-4 z-10 hidden rounded-xl border border-slate-700/60 bg-slate-950/85 p-3 backdrop-blur md:block">
+        <div className="tech-field-status pointer-events-none absolute bottom-32 right-4 z-10 hidden rounded-xl md:block">
+          <div className="tech-eyebrow">FIELD STATUS</div>
+          <div
+            className={`mt-1 tech-status ${
+              params.running ? 'text-[var(--tech-online)]' : 'text-[var(--tech-paused)]'
+            }`}
+          >
+            <span
+              className={`tech-status-dot ${
+                params.running ? 'tech-status-dot--online' : 'tech-status-dot--paused'
+              }`}
+            />
+            <span aria-live="polite">{params.running ? 'FLOW FIELD ACTIVE' : 'FLOW FIELD PAUSED'}</span>
+          </div>
           <div className="mb-1.5 flex items-center gap-2 text-[11px] text-slate-400">
             <Move3d className="h-3.5 w-3.5" /> 气流速度
           </div>

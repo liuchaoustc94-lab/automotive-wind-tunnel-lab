@@ -251,4 +251,3 @@ Run git diff --check, verify no generated temporary files or unrelated files are
 - [ ] Step 5: Prepare publication.
 
 After checks pass, push agent/tech-console-ui, open a pull request targeting main, and merge only after browser evidence and local checks are clean. Then fast-forward local main to origin/main and report the final commit and validation results.
-

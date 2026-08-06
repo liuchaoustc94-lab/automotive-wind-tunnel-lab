@@ -204,6 +204,9 @@ export default function Home() {
                 {params.running ? 'WIND TUNNEL ONLINE' : 'SIMULATION PAUSED'}
               </span>
             </span>
+            <span className="tech-eyebrow text-sky-300" aria-live="polite">
+              {params.windSpeed.toFixed(1)} M/S
+            </span>
             {params.running && <span className="tech-eyebrow text-[var(--tech-online)]">WT-03 / LIVE</span>}
           </div>
           <Button
@@ -273,7 +276,10 @@ export default function Home() {
               className="tech-upload-button mb-3 flex w-full items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs transition"
             >
               <Upload className="h-4 w-4" />
-              上传 GLB 车型模型
+              <span>上传 GLB 车型模型</span>
+              <span className="tech-upload-button__meta" aria-hidden="true">
+                UPLOAD / GLB
+              </span>
             </button>
             <input
               ref={fileInputRef}
@@ -370,12 +376,14 @@ export default function Home() {
             <div className="space-y-4">
               <div>
                 <div className="tech-control-row mb-1.5 flex justify-between text-xs">
-                  <span className="text-slate-400">风速</span>
+                  <span id="wind-speed-label" className="text-slate-400">风速</span>
                   <span className="font-medium tabular-nums text-sky-300">
                     {params.windSpeed} m/s · {kmh} km/h
                   </span>
                 </div>
                 <Slider
+                  id="wind-speed-slider"
+                  aria-labelledby="wind-speed-label"
                   value={[params.windSpeed]}
                   min={5}
                   max={60}
@@ -386,10 +394,12 @@ export default function Home() {
 
               <div>
                 <div className="tech-control-row mb-1.5 flex justify-between text-xs">
-                  <span className="text-slate-400">偏航角（侧风）</span>
+                  <span id="yaw-angle-label" className="text-slate-400">偏航角（侧风）</span>
                   <span className="font-medium tabular-nums text-sky-300">{params.yawAngle}°</span>
                 </div>
                 <Slider
+                  id="yaw-angle-slider"
+                  aria-labelledby="yaw-angle-label"
                   value={[params.yawAngle]}
                   min={-20}
                   max={20}
@@ -400,13 +410,15 @@ export default function Home() {
 
               <div>
                 <div className="tech-control-row mb-1.5 flex justify-between text-xs">
-                  <span className="text-slate-400">离地间隙调节</span>
+                  <span id="ride-height-label" className="text-slate-400">离地间隙调节</span>
                   <span className="font-medium tabular-nums text-sky-300">
                     {params.rideHeight >= 0 ? '+' : ''}
                     {Math.round(params.rideHeight * 100)} cm
                   </span>
                 </div>
                 <Slider
+                  id="ride-height-slider"
+                  aria-labelledby="ride-height-label"
                   value={[params.rideHeight]}
                   min={-0.06}
                   max={0.12}
@@ -420,8 +432,13 @@ export default function Home() {
                   params.spoiler ? 'tech-panel--green' : ''
                 }`}
               >
-                <span className="text-xs text-slate-300">运动尾翼（增加下压力）</span>
-                <Switch checked={params.spoiler} onCheckedChange={(v) => patch({ spoiler: v })} />
+                <span id="spoiler-label" className="text-xs text-slate-300">运动尾翼（增加下压力）</span>
+                <Switch
+                  id="spoiler-switch"
+                  aria-labelledby="spoiler-label"
+                  checked={params.spoiler}
+                  onCheckedChange={(v) => patch({ spoiler: v })}
+                />
               </div>
             </div>
           </div>
@@ -544,7 +561,7 @@ export default function Home() {
         </div>
 
         {/* 图例 */}
-        <div className="tech-field-status pointer-events-none absolute bottom-32 right-4 z-10 hidden rounded-xl md:block">
+        <div className="tech-field-status pointer-events-none absolute bottom-32 right-4 z-10 rounded-xl">
           <div className="tech-eyebrow">FIELD STATUS / LIVE</div>
           <div
             className={`mt-1 tech-status ${

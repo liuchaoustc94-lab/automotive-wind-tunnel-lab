@@ -372,12 +372,8 @@
     overflow-y: auto;
   }
 
-  .tech-field-status {
-    position: absolute;
-    right: var(--tech-space-3);
-    bottom: var(--tech-space-3);
-    left: var(--tech-space-3);
-    max-width: none;
+  .tech-field-status.hidden {
+    display: none;
   }
 
   .tech-metrics {

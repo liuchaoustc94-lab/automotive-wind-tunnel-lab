@@ -366,7 +366,7 @@ export default function Home() {
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300">
               <Eye className="h-4 w-4 text-sky-400" /> 可视化
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => patch({ vizMode: 'particles' })}
                 className={`rounded-lg border px-2 py-2 text-xs transition ${
@@ -386,6 +386,16 @@ export default function Home() {
                 }`}
               >
                 静态流线
+              </button>
+              <button
+                onClick={() => patch({ vizMode: 'airflow' })}
+                className={`rounded-lg border px-2 py-2 text-xs transition ${
+                  params.vizMode === 'airflow'
+                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
+                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                }`}
+              >
+                气流效果
               </button>
             </div>
           </div>

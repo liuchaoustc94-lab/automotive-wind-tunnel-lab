@@ -265,7 +265,7 @@ export default function Home() {
             {/* 上传自定义模型 */}
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-sky-500/50 bg-sky-500/5 px-2 py-2.5 text-xs text-sky-300 transition hover:border-sky-400 hover:bg-sky-500/10"
+              className="tech-upload-button mb-3 flex w-full items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs transition"
             >
               <Upload className="h-4 w-4" />
               上传 GLB 车型模型
@@ -285,10 +285,8 @@ export default function Home() {
                   onClick={() => patch({ preset: k })}
                   aria-pressed={params.preset === k}
                   data-active={params.preset === k}
-                  className={`rounded-lg border px-2 py-2 text-xs transition ${
-                    params.preset === k
-                      ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                      : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                  className={`tech-button w-full rounded-lg px-2 py-2 text-xs ${
+                    params.preset === k ? 'tech-button--active' : ''
                   }`}
                 >
                   {CAR_PRESETS[k].name}
@@ -299,11 +297,10 @@ export default function Home() {
                   onClick={() => patch({ preset: 'custom' })}
                   aria-pressed={params.preset === 'custom'}
                   data-active={params.preset === 'custom'}
-                  className={`rounded-lg border px-2 py-2 text-xs transition ${
-                    params.preset === 'custom'
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                      : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                  className={`tech-button w-full rounded-lg px-2 py-2 text-xs ${
+                    params.preset === 'custom' ? 'tech-button--active' : ''
                   }`}
+                  data-tone="emerald"
                   title={customPreset.name}
                 >
                   {customPreset.name.length > 6 ? customPreset.name.slice(0, 6) + '…' : customPreset.name}
@@ -346,7 +343,7 @@ export default function Home() {
                     onClick={() => patch({ carColor: c.value })}
                     aria-pressed={params.carColor === c.value}
                     data-active={params.carColor === c.value}
-                    className={`h-7 w-7 rounded-full border-2 transition ${
+                    className={`tech-color-swatch h-7 w-7 rounded-full border-2 transition ${
                       params.carColor === c.value
                         ? 'scale-110 border-sky-400'
                         : 'border-slate-600 hover:border-slate-400'
@@ -367,7 +364,7 @@ export default function Home() {
 
             <div className="space-y-4">
               <div>
-                <div className="mb-1.5 flex justify-between text-xs">
+                <div className="tech-control-row mb-1.5 flex justify-between text-xs">
                   <span className="text-slate-400">风速</span>
                   <span className="font-medium tabular-nums text-sky-300">
                     {params.windSpeed} m/s · {kmh} km/h
@@ -383,7 +380,7 @@ export default function Home() {
               </div>
 
               <div>
-                <div className="mb-1.5 flex justify-between text-xs">
+                <div className="tech-control-row mb-1.5 flex justify-between text-xs">
                   <span className="text-slate-400">偏航角（侧风）</span>
                   <span className="font-medium tabular-nums text-sky-300">{params.yawAngle}°</span>
                 </div>
@@ -397,7 +394,7 @@ export default function Home() {
               </div>
 
               <div>
-                <div className="mb-1.5 flex justify-between text-xs">
+                <div className="tech-control-row mb-1.5 flex justify-between text-xs">
                   <span className="text-slate-400">离地间隙调节</span>
                   <span className="font-medium tabular-nums text-sky-300">
                     {params.rideHeight >= 0 ? '+' : ''}
@@ -413,7 +410,11 @@ export default function Home() {
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2.5">
+              <div
+                className={`flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2.5 ${
+                  params.spoiler ? 'tech-panel--green' : ''
+                }`}
+              >
                 <span className="text-xs text-slate-300">运动尾翼（增加下压力）</span>
                 <Switch checked={params.spoiler} onCheckedChange={(v) => patch({ spoiler: v })} />
               </div>
@@ -432,10 +433,8 @@ export default function Home() {
                 onClick={() => patch({ vizMode: 'particles' })}
                 aria-pressed={params.vizMode === 'particles'}
                 data-active={params.vizMode === 'particles'}
-                className={`rounded-lg border px-2 py-2 text-xs transition ${
-                  params.vizMode === 'particles'
-                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                className={`tech-button w-full rounded-lg px-2 py-2 text-xs ${
+                  params.vizMode === 'particles' ? 'tech-button--active' : ''
                 }`}
               >
                 动态粒子流
@@ -444,10 +443,8 @@ export default function Home() {
                 onClick={() => patch({ vizMode: 'streamlines' })}
                 aria-pressed={params.vizMode === 'streamlines'}
                 data-active={params.vizMode === 'streamlines'}
-                className={`rounded-lg border px-2 py-2 text-xs transition ${
-                  params.vizMode === 'streamlines'
-                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                className={`tech-button w-full rounded-lg px-2 py-2 text-xs ${
+                  params.vizMode === 'streamlines' ? 'tech-button--active' : ''
                 }`}
               >
                 静态流线
@@ -456,10 +453,8 @@ export default function Home() {
                 onClick={() => patch({ vizMode: 'airflow' })}
                 aria-pressed={params.vizMode === 'airflow'}
                 data-active={params.vizMode === 'airflow'}
-                className={`rounded-lg border px-2 py-2 text-xs transition ${
-                  params.vizMode === 'airflow'
-                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                className={`tech-button w-full rounded-lg px-2 py-2 text-xs ${
+                  params.vizMode === 'airflow' ? 'tech-button--active' : ''
                 }`}
               >
                 气流效果

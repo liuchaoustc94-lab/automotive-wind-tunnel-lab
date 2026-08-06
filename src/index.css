@@ -282,6 +282,33 @@
   box-shadow: 0 0 16px rgb(53 215 255 / 0.16);
 }
 
+.tech-button[data-tone="emerald"].tech-button--active {
+  color: #e6fff5;
+  background: rgb(54 224 160 / 0.14);
+  border-color: var(--tech-online);
+  box-shadow: 0 0 16px rgb(54 224 160 / 0.16);
+}
+
+.tech-upload-button {
+  color: #bfeeff;
+  cursor: pointer;
+  background: rgb(53 215 255 / 0.05);
+  border: 1px dashed rgb(53 215 255 / 0.5);
+}
+
+.tech-upload-button:hover {
+  background: rgb(53 215 255 / 0.1);
+  border-color: var(--tech-cyan);
+}
+
+.tech-color-swatch {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.tech-control-row {
+  letter-spacing: 0.02em;
+}
+
 .tech-viewbar {
   display: flex;
   align-items: center;

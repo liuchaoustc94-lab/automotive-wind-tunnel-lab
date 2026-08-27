@@ -32,15 +32,6 @@ export interface CarPreset {
   wheelRadius: number
   // GLB 模型配置
   model: CarModelConfig
-  /*
-    url: string
-    rotationY: number // 将车头对齐到 -X 所需的 Y 轴旋转（弧度）
-    axisHint: 'x' | 'z' // 车长方向所在轴
-    keepNodes?: RegExp // 仅保留匹配的顶层节点（过滤场景杂物）
-    paintMaterial: RegExp // 车漆材质名匹配
-    wheelNodes: RegExp // 车轮节点名匹配
-  }
-*/
 }
 
 export const CAR_PRESETS: Record<BuiltinPresetKey, CarPreset> = {

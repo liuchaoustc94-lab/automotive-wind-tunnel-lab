@@ -38,6 +38,12 @@ const CAR_COLORS = [
   { name: '薄荷绿', value: '#2fa37c' },
 ]
 
+const VIZ_MODES: { key: SimParams['vizMode']; label: string }[] = [
+  { key: 'particles', label: '动态粒子流' },
+  { key: 'streamlines', label: '静态流线' },
+  { key: 'airflow', label: '气流效果' },
+]
+
 const VIEW_BUTTONS: { key: ViewPreset; label: string }[] = [
   { key: 'free', label: '自由视角' },
   { key: 'front34', label: '前 45°' },
@@ -367,36 +373,19 @@ export default function Home() {
               <Eye className="h-4 w-4 text-sky-400" /> 可视化
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() => patch({ vizMode: 'particles' })}
-                className={`rounded-lg border px-2 py-2 text-xs transition ${
-                  params.vizMode === 'particles'
-                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
-                }`}
-              >
-                动态粒子流
-              </button>
-              <button
-                onClick={() => patch({ vizMode: 'streamlines' })}
-                className={`rounded-lg border px-2 py-2 text-xs transition ${
-                  params.vizMode === 'streamlines'
-                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
-                }`}
-              >
-                静态流线
-              </button>
-              <button
-                onClick={() => patch({ vizMode: 'airflow' })}
-                className={`rounded-lg border px-2 py-2 text-xs transition ${
-                  params.vizMode === 'airflow'
-                    ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
-                }`}
-              >
-                气流效果
-              </button>
+              {VIZ_MODES.map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => patch({ vizMode: m.key })}
+                  className={`rounded-lg border px-2 py-2 text-xs transition ${
+                    params.vizMode === m.key
+                      ? 'border-sky-500 bg-sky-500/15 text-sky-300'
+                      : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
           </div>
         </aside>

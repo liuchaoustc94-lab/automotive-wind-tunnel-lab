@@ -22,6 +22,15 @@ const PARTICLE_COUNT = 8000
 const AIRFLOW_SAMPLE_COUNT = 72
 const AIRFLOW_FILAMENT_SAMPLE_COUNT = 180
 
+// 相机预设视角（复用向量对象，避免动画循环内每帧分配）
+const CAMERA_PRESETS = {
+  side: new THREE.Vector3(0, 1.6, 13.5),
+  top: new THREE.Vector3(0.5, 16, 0.01),
+  rear: new THREE.Vector3(11, 2.6, 4),
+  front34: new THREE.Vector3(-9, 3.4, 8.5),
+} satisfies Record<Exclude<ViewPreset, 'free'>, THREE.Vector3>
+const CAMERA_FOCUS = new THREE.Vector3(0, 1, 0)
+
 export type ViewPreset = 'free' | 'side' | 'top' | 'rear' | 'front34'
 
 interface Props {
@@ -507,11 +516,7 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
             x = nx
             y = ny
             z = nz
-            if (x > OUTLET_X || flow.carSDF(x, y, z) < 0.02) {
-              // 到达出口或撞上车身则终止该流线
-              if (flow.carSDF(x, y, z) < 0.02) break
-              break
-            }
+            if (x > OUTLET_X || flow.carSDF(x, y, z) < 0.02) break // 到达出口或撞上车身则终止该流线
           }
         }
       }
@@ -565,6 +570,7 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
           scene.add(spoiler)
           const p = paramsRef.current
           for (const m of car.paintMaterials) m.color.set(p.carColor)
+          lastPaintColor = p.carColor
           spoiler.visible = p.spoiler
           if (sceneStateRef.current) {
             sceneStateRef.current.car = car
@@ -593,6 +599,7 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
     const vel = new THREE.Vector3()
     let lastTime = performance.now()
     let simTime = 0
+    let lastPaintColor = ''
     let raf = 0
 
     const animate = () => {
@@ -612,7 +619,11 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
           spoiler.rotation.y = car.group.rotation.y
           spoiler.position.y = p.rideHeight
         }
-        for (const m of car.paintMaterials) m.color.set(p.carColor)
+        // 车漆色值解析有一定开销，仅在变化时应用
+        if (p.carColor !== lastPaintColor) {
+          lastPaintColor = p.carColor
+          for (const m of car.paintMaterials) m.color.set(p.carColor)
+        }
         // 风洞试验中车辆静止固定，轮胎不转动
       }
 
@@ -686,16 +697,10 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
       // 相机预设
       const v = viewRef.current
       if (v !== 'free') {
-        const targets: Record<string, [number, number, number]> = {
-          side: [0, 1.6, 13.5],
-          top: [0.5, 16, 0.01],
-          rear: [11, 2.6, 4],
-          front34: [-9, 3.4, 8.5],
-        }
-        const tp = targets[v]
-        if (tp) {
-          camera.position.lerp(new THREE.Vector3(tp[0], tp[1], tp[2]), 0.08)
-          controls.target.lerp(new THREE.Vector3(0, 1, 0), 0.1)
+        const target = CAMERA_PRESETS[v]
+        if (target) {
+          camera.position.lerp(target, 0.08)
+          controls.target.lerp(CAMERA_FOCUS, 0.1)
         }
       }
 
@@ -719,6 +724,12 @@ export default function WindTunnelScene({ params, view, onLoadingChange, customB
       ro.disconnect()
       controls.dispose()
       renderer.dispose()
+      particleGeo.dispose()
+      particleMat.dispose()
+      for (const child of streamlineGroup.children) {
+        if (child instanceof THREE.LineSegments) child.geometry.dispose()
+      }
+      streamlineMaterial?.dispose()
       airflowGeometry.dispose()
       airflowMaterial.dispose()
       airflowFilamentGeometry.dispose()

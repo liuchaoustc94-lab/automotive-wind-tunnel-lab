@@ -45,7 +45,7 @@ Interactive Automotive Wind Tunnel 是一个基于 React、Three.js 和 Vite 的
 
 ```bash
 git clone https://github.com/liuchaoustc94-lab/automotive-wind-tunnel-lab.git
-cd automotive-wind-tunnel-lab/app
+cd automotive-wind-tunnel-lab
 npm install
 ```
 
@@ -55,7 +55,7 @@ npm install
 npm run dev
 ```
 
-打开终端输出的本地地址，通常是 [http://localhost:5173](http://localhost:5173)。开发服务器支持热更新。
+打开终端输出的本地地址，通常是 [http://localhost:3000](http://localhost:3000)（端口在 `vite.config.ts` 中配置）。开发服务器支持热更新。
 
 ### 4. 操作页面
 
@@ -67,7 +67,7 @@ npm run dev
 
 ## 验证过程
 
-在项目目录 `app/` 下执行：
+在仓库根目录下执行：
 
 ```bash
 # 单元测试：车辆朝向、时变流场和气流带动画布局
@@ -101,7 +101,6 @@ npm run preview
 ## 项目结构
 
 ```text
-app/
 ├─ public/
 │  ├─ models/             # 内置车型 GLB
 │  └─ draco/              # Draco 解码资源
